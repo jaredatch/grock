@@ -48,6 +48,45 @@ final class PageStyleTests: XCTestCase {
         XCTAssertTrue(WebViewStore.macInactiveCSS.contains("html:root[data-grock-window-inactive] #app-sidebar"))
     }
 
+    /// The Mac sidebar overrides grok.com's toolbar tokens for row labels:
+    /// solid ink (dimmed when inactive), 13px type, and zero tracking.
+    func testMacStyleOverridesToolbarTokensInSidebar() async throws {
+        let page = try await load(url: "https://grok.com/", style: .mac)
+        defer { page.window.close() }
+        let result = try await page.webView.callAsyncJavaScript("""
+        var label = document.querySelector('#app-sidebar [data-sidebar-item-label]');
+        var sidebar = document.getElementById('sidebar');
+        function sample() {
+          var s = getComputedStyle(label);
+          return {
+            fill: getComputedStyle(sidebar).backgroundColor,
+            color: s.color,
+            fontSize: s.fontSize,
+            letterSpacing: s.letterSpacing
+          };
+        }
+        var active = sample();
+        window.__grockTheme.set({ inactive: true });
+        var inactive = sample();
+        window.__grockTheme.set({ inactive: false });
+        document.documentElement.style.colorScheme = 'dark';
+        var dark = sample();
+        document.documentElement.style.colorScheme = 'light';
+        window.__grockTheme.set({ style: '' });
+        var plain = sample();
+        return { active: active, inactive: inactive, dark: dark, plain: plain };
+        """, in: nil, contentWorld: .page) as? [String: [String: String]]
+        XCTAssertEqual(result?["active"]?["color"], "rgb(0, 0, 0)")
+        XCTAssertEqual(result?["active"]?["fontSize"], "13px")
+        XCTAssertEqual(result?["active"]?["letterSpacing"], "normal")
+        XCTAssertEqual(result?["inactive"]?["color"], "rgba(0, 0, 0, 0.55)")
+        XCTAssertEqual(result?["dark"]?["fill"], "rgb(30, 30, 30)")
+        XCTAssertEqual(result?["dark"]?["color"], "rgb(255, 255, 255)")
+        XCTAssertEqual(result?["plain"]?["fontSize"], "14px")
+        XCTAssertEqual(result?["plain"]?["color"], "rgba(38, 38, 38, 0.757)")
+        XCTAssertNotEqual(result?["plain"]?["letterSpacing"], "normal")
+    }
+
     /// Sign-in happens on other hosts, in the same WebView. They are never restyled.
     func testOtherHostsAreLeftAlone() async throws {
         let page = try await load(url: "https://accounts.x.ai/sign-in", style: .mac)
@@ -95,12 +134,24 @@ final class PageStyleTests: XCTestCase {
         webView.navigationDelegate = loader
         webView.loadHTMLString("""
         <html style="color-scheme:light"><head><style>
-          :root, .theme { --grok-chrome: #f9f8f7; --grok-accent: #1084fe; }
-          .fill { background-color: var(--grok-chrome); }
+          :root, .theme {
+            --grok-canvas: #f9f8f7;
+            --grok-accent: #1084fe;
+            --grok-text-toolbar: rgba(38, 38, 38, 0.756);
+            --grok-font-size-toolbar: 14px;
+            --grok-letter-spacing-toolbar: 0.0071em;
+          }
+          .fill { background-color: var(--grok-canvas); }
           #accent { background-color: var(--grok-accent); }
+          #app-sidebar [data-sidebar-item-label] {
+            color: var(--grok-text-toolbar);
+            font-size: var(--grok-font-size-toolbar);
+            letter-spacing: var(--grok-letter-spacing-toolbar);
+          }
         </style></head><body>
           <div class="theme" data-theme="light">
             <aside id="sidebar" class="fill">Chats</aside>
+            <aside id="app-sidebar"><span data-sidebar-item-label>Chats</span></aside>
             <a id="accent">Link</a>
           </div>
           <div id="portal" class="fill">Menu</div>

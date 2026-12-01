@@ -307,7 +307,7 @@ final class GrockTests: XCTestCase {
             return [color.redComponent, color.greenComponent, color.blueComponent, color.alphaComponent]
                 .map { Int(($0 * 255).rounded()) }
         }
-        // grok.com's --grok-chrome: #F9F8F7 light, #1E1D1D dark.
+        // grok.com's --grok-canvas: #F9F8F7 light, #1E1D1D dark.
         XCTAssertEqual(try backdrop(.aqua), [0xF9, 0xF8, 0xF7, 255])
         XCTAssertEqual(try backdrop(.darkAqua), [0x1E, 0x1D, 0x1D, 255])
         // A restyled page is plain white, or #1E1E1E in dark.

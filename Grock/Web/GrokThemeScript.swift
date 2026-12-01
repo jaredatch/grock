@@ -32,11 +32,16 @@ extension WebViewStore {
     /// font for its own, and the accent color from System Settings.
     /// grok.com turns font smoothing off (`antialiased`), which draws the
     /// same font thinner than AppKit does; the last rule turns it back on.
+    ///
+    /// A few properties appear under both their current (`-canvas`, `-toolbar`)
+    /// and earlier (`-chrome`) names so staged grok.com rollouts stay covered;
+    /// overriding an undefined property is free.
     static let macTokenCSS = """
     html:root,html:root [data-theme]{
     --grok-base:light-dark(#262626,#dedede)!important;
     --grok-base-wash:light-dark(#000,#fff)!important;
     --grok-pane:light-dark(#fff,#2a2a2a)!important;
+    --grok-canvas:light-dark(#fff,#1e1e1e)!important;
     --grok-chrome:light-dark(#fff,#1e1e1e)!important;
     --grok-bg-sidebar:light-dark(#e9eaebcc,#28282acc)!important;
     --grok-glass-fill:light-dark(#ffffffa3,#2a2a2aa8)!important;
@@ -69,6 +74,7 @@ extension WebViewStore {
     --grok-font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
     --grok-font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif!important;
     --grok-font-mono:ui-monospace,"SF Mono",Menlo,monospace!important;
+    --grok-font-size-toolbar:13px!important;
     --grok-font-size-chrome:13px!important;
     --grok-font-size-section-headline:11px!important;
     --grok-font-weight-hint:400!important;
@@ -83,6 +89,7 @@ extension WebViewStore {
     --grok-font-weight-title-small:600!important;
     --grok-font-weight-body-heading:600!important;
     --grok-font-weight-body-heading-strong:700!important;
+    --grok-letter-spacing-toolbar:0em!important;
     --grok-letter-spacing-chrome:0em!important;
     --grok-letter-spacing-body:0em!important;
     --grok-letter-spacing-section-headline:0em!important;
@@ -119,6 +126,7 @@ extension WebViewStore {
     --grok-radius-lg:6px!important;
     --grok-icon-size-xl:18px!important;
     --grok-icon-size-lg:18px!important;
+    --grok-text-toolbar:light-dark(#000,#fff)!important;
     --grok-text-chrome:light-dark(#000,#fff)!important;
     --grok-text-tertiary:light-dark(#0000007a,#ffffff7a)!important;
     }
@@ -152,6 +160,7 @@ extension WebViewStore {
     /// app sets `data-grock-window-inactive` on `<html>`.
     static let macInactiveCSS = """
     html:root[data-grock-window-inactive] #app-sidebar{
+    --grok-text-toolbar:light-dark(#0000008c,#ffffff8c)!important;
     --grok-text-chrome:light-dark(#0000008c,#ffffff8c)!important;
     --grok-text-tertiary:light-dark(#00000047,#ffffff47)!important;
     }

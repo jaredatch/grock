@@ -55,7 +55,7 @@ enum AppearancePreference: String, CaseIterable, Identifiable {
     }
 
     /// The page's own fill, so a 1px window sliver or a rubber-band edge
-    /// cannot show as a different shade. grok.com's is `--grok-chrome`
+    /// cannot show as a different shade. grok.com's is `--grok-canvas`
     /// (#F9F8F7 light, #1E1D1D dark); the Mac style is plain white or
     /// #1E1E1E.
     static var pageBackdrop: NSColor {
