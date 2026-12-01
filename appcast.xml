@@ -3,6 +3,16 @@
     <channel>
         <title>Grock</title>
         <item>
+            <title>1.1.1</title>
+            <pubDate>Tue, 01 Dec 2026 22:59:08 +0000</pubDate>
+            <link>https://github.com/jaredatch/grock</link>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>1.1.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/jaredatch/grock/releases/download/v1.1.1/Grock-1.1.1-arm64.zip" length="3257446" type="application/octet-stream" sparkle:edSignature="QuiH9eR0UTQ8gOo06l57oCvgIL6ShhlrHUhDcwqRzt+FLUhgvHPs96RslnYCBWnzzdek3kagaHTrqtJGjk/gCQ=="/>
+        </item>
+        <item>
             <title>1.1.0</title>
             <pubDate>Wed, 18 Nov 2026 18:52:24 +0000</pubDate>
             <link>https://github.com/jaredatch/grock</link>
@@ -21,16 +31,6 @@
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
             <enclosure url="https://github.com/jaredatch/grock/releases/download/v1.0.3/Grock-1.0.3-arm64.zip" length="3224750" type="application/octet-stream" sparkle:edSignature="OK2E8uUXspJPeAy3uW7Nu3+E0QCzrcV5wzXgNymYCr1r+HHdzlhYM6I+bvVgZ6K7jqBc9c4TG+PRM5otCNTXAw=="/>
-        </item>
-        <item>
-            <title>1.0.2</title>
-            <pubDate>Wed, 04 Nov 2026 21:12:10 +0000</pubDate>
-            <link>https://github.com/jaredatch/grock</link>
-            <sparkle:version>3</sparkle:version>
-            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/jaredatch/grock/releases/download/v1.0.2/Grock-1.0.2-arm64.zip" length="3237246" type="application/octet-stream" sparkle:edSignature="/VRrBtKkYVYkmpfeM715EABnswPt50c7TNYN9pg+ZsVIui8djsp+AhD0y1vXJ5OfrCG4j2yyw0bKGNYChiSYAw=="/>
         </item>
     </channel>
 </rss>
