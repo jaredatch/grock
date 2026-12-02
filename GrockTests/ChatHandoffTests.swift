@@ -170,7 +170,7 @@ final class ChatHandoffTests: XCTestCase {
         });
         """)
         defer { fixture.window.close() }
-        let result = try await submit(fixture.webView, files: [file], sendWaitMS: 1_000, acceptWaitMS: 600)
+        let result = try await submit(fixture.webView, files: [file], sendWaitMS: 3_000, acceptWaitMS: 600)
         XCTAssertEqual(result, "accepted")
         let state = try await state(fixture.webView)
         XCTAssertEqual(state["clicks"] as? Int, 1)
@@ -190,7 +190,9 @@ final class ChatHandoffTests: XCTestCase {
         }, {once:true});
         """)
         defer { fixture.window.close() }
-        let result = try await submit(fixture.webView)
+        // A budget, not a delay: the script returns as soon as the page changes.
+        // 220ms was too short for the fixture's own timer on a slow CI runner.
+        let result = try await submit(fixture.webView, sendWaitMS: 3_000)
         XCTAssertEqual(result, "draft-changed")
         let state = try await state(fixture.webView)
         XCTAssertEqual(state["clicks"] as? Int, 0)
@@ -208,7 +210,7 @@ final class ChatHandoffTests: XCTestCase {
         }, {once:true});
         """)
         defer { fixture.window.close() }
-        let result = try await submit(fixture.webView)
+        let result = try await submit(fixture.webView, sendWaitMS: 3_000)
         XCTAssertEqual(result, "navigation-changed")
         let state = try await state(fixture.webView)
         XCTAssertEqual(state["clicks"] as? Int, 0)
@@ -225,7 +227,7 @@ final class ChatHandoffTests: XCTestCase {
         }, {once:true});
         """)
         defer { fixture.window.close() }
-        let result = try await submit(fixture.webView)
+        let result = try await submit(fixture.webView, sendWaitMS: 3_000)
         XCTAssertEqual(result, "cancelled")
         let state = try await state(fixture.webView)
         XCTAssertEqual(state["clicks"] as? Int, 0)
