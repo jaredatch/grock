@@ -55,11 +55,13 @@ You need macOS 26 or later on Apple silicon, plus a grok.com account (free or Su
 
 **Styled like a Mac app.** Grock restyles grok.com to sit closer to Finder: neutral colors, the system font, your accent color, and a sidebar that looks like a Mac sidebar. Opening the sidebar widens the window, so the chat keeps its room. If you'd rather have grok.com exactly as it ships, switch Style to Grok in Appearance settings.
 
-**Hide what you don't use.** Appearance settings have a switch for each part of grok.com, like Projects, Plugins, or voice mode. The theme follows your Mac unless you pin it to light or dark.
+**Hide what you don't use.** Appearance settings have a switch for each part of grok.com, like Projects, Plugins, voice mode, or the starter prompts under an empty composer. The theme follows your Mac unless you pin it to light or dark.
+
+**Start every chat in your mode.** grok.com starts a new chat in the mode of the chat you had open last, so reading an old Auto chat puts your next one in Auto. Pick Auto, Fast, Expert, or Heavy in General settings and new chats start there.
 
 <p align="center">
-<img src="docs/assets/settings-general.png" width="440" alt="General settings: hotkeys for Quick Chat, New Chat, Show Grock and Voice Chat, clipboard capture, Hide from Dock, and Launch at Login">
-<img src="docs/assets/settings-appearance.png" width="440" alt="Appearance settings: theme, the Mac or Grok style, Hide Sidebar on Launch, and switches that hide Imagine, Library, Automations, Projects, Plugins, Grok Bot, Private, Dictation, and Voice mode">
+<img src="docs/assets/settings-general.png" width="440" alt="General settings: hotkeys for Quick Chat, New Chat, Show Grock and Voice Chat, the mode new chats start in, clipboard capture, Hide from Dock, and Launch at Login">
+<img src="docs/assets/settings-appearance.png" width="440" alt="Appearance settings: theme, the Mac or Grok style, Hide Sidebar on Launch, and switches that hide Imagine, Library, Automations, Projects, Plugins, Grok Bot, Private, Dictation, Voice mode, Build mode, and New Chat Suggestions">
 </p>
 
 ## Automate it
