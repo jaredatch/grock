@@ -63,7 +63,8 @@ Swift 5.10, Xcode 26 (macOS 26 SDK), macOS 26 or later, Apple silicon, XcodeGen 
 - Files handed over by the OS (Dock, Open With, `open -a`, status item drop) land on Quick Chat. Finder → Services → Ask Grok lands on a New Chat in the overlay. Drops on the open window attach in grok.com.
 - Unread answer badges the Dock. Showing the window scrolls to that answer.
 - Style is Mac by default: the page restyled toward Finder. Grok is grok.com as it ships (DEC-073).
-- Settings: General (hotkeys, clipboard capture, Dock, login), Appearance (theme, style, hide grok.com chrome), Account (open the current page in a browser, clear web data), Advanced (Web Inspector, CLI install, reset).
+- New chats start in grok.com's last used mode unless the user picks one in Settings. A picked mode is set once per new chat, before anything is typed (DEC-075).
+- Settings: General (hotkeys, the mode new chats start in, clipboard capture, Dock, login), Appearance (theme, style, hide grok.com chrome), Account (open the current page in a browser, clear web data), Advanced (Web Inspector, CLI install, reset).
 
 ## Patterns to follow
 

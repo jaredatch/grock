@@ -342,6 +342,16 @@ final class GrockTests: XCTestCase {
         XCTAssertFalse(ChromePreference.current.hideImagine)
         XCTAssertFalse(ChromePreference.current.hideLibrary)
         XCTAssertFalse(ChromePreference.current.hideVoice)
+        XCTAssertFalse(ChromePreference.current.hideBuild)
+        XCTAssertFalse(ChromePreference.current.hideSuggestions)
+        XCTAssertEqual(ChromePreference.current.defaultMode, "")
+
+        defaults.set("heavy", forKey: ChromePreference.defaultModeKey)
+        XCTAssertEqual(ChromePreference.current.defaultMode, "heavy")
+        XCTAssertTrue(ChromePreference.current.jsonString.contains("\"defaultMode\":\"heavy\""))
+        // A mode this build does not know falls back to grok.com's choice.
+        defaults.set("turbo", forKey: ChromePreference.defaultModeKey)
+        XCTAssertEqual(ChromePreference.current.defaultMode, "")
     }
 
     func testHideSidebarOnLaunchOverridesLastSession() {
@@ -414,6 +424,8 @@ final class GrockTests: XCTestCase {
         defaults.set(true, forKey: ChromePreference.hideLibraryKey)
         defaults.set(false, forKey: ChromePreference.hideGrokBotKey)
         defaults.set(false, forKey: ChromePreference.hidePrivateKey)
+        defaults.set(true, forKey: ChromePreference.hideBuildKey)
+        defaults.set("heavy", forKey: ChromePreference.defaultModeKey)
         defaults.set(true, forKey: WebViewStore.webInspectorKey)
         defaults.set(true, forKey: AppDelegate.hideFromDockKey)
         defaults.set(["x": 10.0, "y": 20.0, "w": 400.0, "h": 300.0], forKey: AppDelegate.windowFrameKey)
@@ -428,6 +440,8 @@ final class GrockTests: XCTestCase {
         XCTAssertTrue(ChromePreference.current.hidePrivate)
         XCTAssertFalse(ChromePreference.current.hideImagine)
         XCTAssertFalse(ChromePreference.current.hideLibrary)
+        XCTAssertFalse(ChromePreference.current.hideBuild)
+        XCTAssertEqual(ChromePreference.current.defaultMode, "")
         XCTAssertFalse(UserDefaults.standard.bool(forKey: WebViewStore.webInspectorKey))
         XCTAssertFalse(UserDefaults.standard.bool(forKey: AppDelegate.hideFromDockKey))
         XCTAssertNil(UserDefaults.standard.object(forKey: AppDelegate.windowFrameKey))
@@ -3040,6 +3054,156 @@ final class GrockTests: XCTestCase {
         XCTAssertEqual(result, ["voiceGone": true, "sendSeen": true, "stopSeen": true, "attachSeen": true])
     }
 
+    /// The starters under an empty composer and what grok.com suggests while
+    /// you type share a slot. Only the starters are hidden.
+    @MainActor
+    func testHidingSuggestionsKeepsAutocomplete() async throws {
+        let webView = try await loadSessionFixture(html: Self.homeFixture, url: "https://grok.com/")
+        let result = try await callSessionJavaScript(webView, Self.domProbes + """
+          var typed = document.createElement('div');
+          typed.id = 'typed';
+          typed.setAttribute('data-slot', 'composer-suggestions');
+          typed.setAttribute('role', 'listbox');
+          typed.setAttribute('aria-label', 'Prompt suggestions');
+          typed.innerHTML = '<div data-composer-suggestion role="none">'
+            + '<button type="button" role="option" data-slot="composer-suggestion">example</button></div>';
+          node('composer-form').parentElement.appendChild(typed);
+          var before = seen('starters');
+          window.__grockChrome.set({ hideSuggestions: true });
+          var out = { before: before, startersGone: gone('starters'), typedSeen: seen('typed') };
+          window.__grockChrome.set({ hideSuggestions: false });
+          out.restored = seen('starters');
+          return out;
+        """) as? [String: Bool]
+        XCTAssertEqual(result, ["before": true, "startersGone": true, "typedSeen": true, "restored": true])
+    }
+
+    /// Stands in for grok.com's mode picker: a trigger that mounts its menu
+    /// on click, and items with nothing to match but their label.
+    private static let modeMenuProbes = domProbes + """
+    window.modeOpens = 0;
+    function installModes(trigger) {
+      trigger.addEventListener('click', function () {
+        var open = node('mode-menu');
+        if (open) { close(); return; }
+        window.modeOpens++;
+        var menu = document.createElement('div');
+        menu.id = 'mode-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-labelledby', trigger.id);
+        menu.setAttribute('data-open', '');
+        ['Auto', 'Fast', 'Expert', 'Heavy', 'Build'].forEach(function (name) {
+          var item = document.createElement('div');
+          item.id = 'mode-' + name.toLowerCase();
+          item.setAttribute('role', 'menuitemcheckbox');
+          item.setAttribute('aria-checked', String(trigger.textContent.trim() === name));
+          item.innerHTML = '<span>' + name + '</span><span></span>';
+          item.style.minHeight = '20px';
+          item.addEventListener('click', function () {
+            trigger.firstElementChild.textContent = name;
+            trigger.setAttribute('aria-label', 'Model: ' + name);
+            close();
+          });
+          menu.appendChild(item);
+        });
+        menu.addEventListener('keydown', function (event) { if (event.key === 'Escape') close(); });
+        document.body.appendChild(menu);
+        trigger.setAttribute('aria-expanded', 'true');
+      });
+      function close() {
+        var open = node('mode-menu');
+        if (open) open.remove();
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    }
+    function mode() { return node('model-select-trigger').textContent.trim(); }
+    installModes(node('model-select-trigger'));
+
+    """
+
+    @MainActor
+    func testHidingBuildLeavesTheOtherModesAndABuildInUse() async throws {
+        let webView = try await loadSessionFixture(html: Self.homeFixture, url: "https://grok.com/")
+        let result = try await callSessionJavaScript(webView, Self.modeMenuProbes + """
+          var trigger = node('model-select-trigger');
+          window.__grockChrome.set({ hideBuild: true });
+          trigger.click();
+          await sleep(350);
+          var out = { buildGone: gone('mode-build'), heavySeen: seen('mode-heavy'), autoSeen: seen('mode-auto') };
+          node('mode-build').click();
+          trigger.click();
+          await sleep(350);
+          out.buildInUseSeen = seen('mode-build');
+          trigger.click();
+          window.__grockChrome.set({ hideBuild: false });
+          node('mode-auto') || trigger.click();
+          await sleep(350);
+          out.shownWhenOff = seen('mode-build');
+          return out;
+        """) as? [String: Bool]
+        XCTAssertEqual(result, [
+            "buildGone": true, "heavySeen": true, "autoSeen": true,
+            "buildInUseSeen": true, "shownWhenOff": true
+        ])
+    }
+
+    /// A default mode is set once for each new chat page. After that the
+    /// picker belongs to the user, and a composer with a draft is left alone.
+    @MainActor
+    func testDefaultModeIsPickedOncePerNewChat() async throws {
+        let webView = try await loadSessionFixture(html: Self.homeFixture, url: "https://grok.com/")
+        let result = try await callSessionJavaScript(webView, Self.modeMenuProbes + """
+          function freshHero(draft) {
+            var old = document.querySelector('[data-empty-chat-hero]');
+            var next = old.cloneNode(true);
+            next.querySelector('#model-select-trigger').firstElementChild.textContent = 'Auto';
+            next.querySelector('#composer').innerHTML = draft ? '<p>' + draft + '</p>' : '<p><br></p>';
+            var parent = old.parentElement;
+            old.remove();
+            // A chat in between: a pass with no new chat page on screen.
+            return sleep(350).then(function () {
+              parent.appendChild(next);
+              installModes(node('model-select-trigger'));
+              return sleep(700);
+            });
+          }
+          var out = {};
+          await sleep(350);
+          out.untouched = mode() + ' ' + window.modeOpens;
+          node('composer').focus();
+          window.__grockChrome.set({ defaultMode: 'heavy' });
+          await sleep(700);
+          out.picked = mode() + ' ' + window.modeOpens;
+          out.menuClosed = !node('mode-menu');
+          out.focusBack = document.activeElement === node('composer');
+          // The user's own pick on this page stays.
+          node('model-select-trigger').click();
+          node('mode-fast').click();
+          node('hero').textContent = 'What now?';
+          await sleep(700);
+          out.userPick = mode() + ' ' + window.modeOpens;
+          await freshHero('');
+          out.nextChat = mode() + ' ' + window.modeOpens;
+          await freshHero('half a thought');
+          out.draft = mode() + ' ' + window.modeOpens;
+          out.explicit = await window.__grockChrome.ensureMode();
+          window.__grockChrome.set({ defaultMode: 'turbo' });
+          await freshHero('');
+          out.unknown = mode() + ' ' + !node('mode-menu');
+          return out;
+        """) as? [String: Any]
+        let outcome = try XCTUnwrap(result)
+        XCTAssertEqual(outcome["untouched"] as? String, "Auto 0")
+        XCTAssertEqual(outcome["picked"] as? String, "Heavy 1")
+        XCTAssertEqual(outcome["menuClosed"] as? Bool, true)
+        XCTAssertEqual(outcome["focusBack"] as? Bool, true)
+        XCTAssertEqual(outcome["userPick"] as? String, "Fast 2")
+        XCTAssertEqual(outcome["nextChat"] as? String, "Heavy 3")
+        XCTAssertEqual(outcome["draft"] as? String, "Auto 3")
+        XCTAssertEqual(outcome["explicit"] as? String, "idle")
+        XCTAssertEqual(outcome["unknown"] as? String, "Auto true")
+    }
+
     /// Settings lists Bots, Data Controls, Billing, and Usage as tabs. The
     /// sidebar preferences are about the sidebar and stop at its edge.
     @MainActor
@@ -4263,6 +4427,10 @@ enum GrokShellFixture {
           <div id="composer" contenteditable="true" role="textbox" aria-label="Message Grok"><p><br></p></div>
         </div>
         <button id="attach" type="button" data-testid="attach-button" aria-label="Add files, skills, and connectors"></button>
+        <div data-query-bar-mode-select>
+          <button id="model-select-trigger" type="button" aria-haspopup="menu" aria-expanded="false"
+                  aria-label="Model: Auto"><span>Auto</span><span></span></button>
+        </div>
         <button id="dictate" type="button" aria-label="Dictate"></button>
         <button id="voice" type="button" aria-label="Voice mode" data-composer-action="voice"></button>
       </form>
@@ -4273,6 +4441,13 @@ enum GrokShellFixture {
     <div data-empty-chat-hero>
       <h1 id="hero">What should we explore?</h1>
       \(composer)
+      <div id="starters" aria-label="Suggested" data-slot="composer-suggestions" role="list">
+        <div data-composer-suggestion role="listitem">
+          <button type="button" data-slot="composer-suggestion">
+            <span data-slot="composer-suggestion-label">Create an image</span>
+          </button>
+        </div>
+      </div>
     </div>
     """
 

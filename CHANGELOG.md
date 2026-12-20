@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Pick the mode new chats start in under Settings → General: Auto, Fast, Expert, or Heavy. Left alone, grok.com starts a new chat in the mode of the chat you had open last, so reading an old Auto chat quietly put your next one in Auto. The default is still Last Used.
+- Two more switches under Settings → Appearance → Hide Features. New Chat Suggestions hides the starter prompts under an empty composer and keeps the suggestions that appear as you type. Build mode takes Build out of the mode menu.
+
 ## 1.1.1 (2026-12-01)
 
 grok.com changed some of its styling, and the Mac style fell out of step. This release catches up, with two fixes for Quick Chat and unread answers.

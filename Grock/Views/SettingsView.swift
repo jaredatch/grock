@@ -23,6 +23,7 @@ struct SettingsView: View {
 struct GeneralSettingsPane: View {
     @AppStorage(AppDelegate.hideFromDockKey) private var hideFromDock = false
     @AppStorage(ClipboardPreference.autoIncludeKey) private var autoIncludeClipboard = true
+    @AppStorage(ChromePreference.defaultModeKey) private var defaultMode = ChromePreference.DefaultMode.lastUsed.rawValue
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var newChat = HotkeyManager.shared.combo(for: .newChat)
     @State private var summon = HotkeyManager.shared.combo(for: .summon)
@@ -58,6 +59,17 @@ struct GeneralSettingsPane: View {
                 }
             } header: {
                 Text("Hotkeys")
+            }
+
+            Section {
+                Picker("New Chats Start In", selection: $defaultMode) {
+                    ForEach(ChromePreference.DefaultMode.allCases) { mode in
+                        Text(mode.title).tag(mode.rawValue)
+                    }
+                }
+                .onChange(of: defaultMode) { _, _ in ChromePreference.apply() }
+            } footer: {
+                Text("Last Used is grok.com's own choice: the mode of the chat you had open last.")
             }
 
             Section {
@@ -136,6 +148,8 @@ struct AppearanceSettingsPane: View {
     @AppStorage(ChromePreference.hidePrivateKey) private var hidePrivate = true
     @AppStorage(ChromePreference.hideDictationKey) private var hideDictation = false
     @AppStorage(ChromePreference.hideVoiceKey) private var hideVoice = false
+    @AppStorage(ChromePreference.hideBuildKey) private var hideBuild = false
+    @AppStorage(ChromePreference.hideSuggestionsKey) private var hideSuggestions = false
 
     var body: some View {
         Form {
@@ -176,6 +190,8 @@ struct AppearanceSettingsPane: View {
                 Toggle("Private", isOn: $hidePrivate)
                 Toggle("Dictation", isOn: $hideDictation)
                 Toggle("Voice mode", isOn: $hideVoice)
+                Toggle("Build mode", isOn: $hideBuild)
+                Toggle("New Chat Suggestions", isOn: $hideSuggestions)
             } header: {
                 Text("Hide Features")
             }
@@ -203,6 +219,8 @@ struct AppearanceSettingsPane: View {
         .onChange(of: hidePrivate) { _, _ in ChromePreference.apply() }
         .onChange(of: hideDictation) { _, _ in ChromePreference.apply() }
         .onChange(of: hideVoice) { _, _ in ChromePreference.apply() }
+        .onChange(of: hideBuild) { _, _ in ChromePreference.apply() }
+        .onChange(of: hideSuggestions) { _, _ in ChromePreference.apply() }
     }
 }
 

@@ -1184,6 +1184,13 @@ final class WebViewStore {
     // Imagine is the same composer once grok.com has put its chip in.
     var wantsCommand = typeof keepCommand !== 'undefined' && !!keepCommand;
     if (wantsCommand && !grockHasCommand(composer)) return 'no-composer';
+    // A default mode (DEC-075) is picked before anything is typed, so its
+    // menu never opens over the draft.
+    if (window.__grockChrome && window.__grockChrome.ensureMode) {
+      try { await window.__grockChrome.ensureMode(); } catch (err) {}
+      composer = grockFindComposer();
+      if (!composer) return 'no-composer';
+    }
     if (grockCancelled() || !grockOnRoute()) return 'cancelled';
     var attachmentBaseline = (files || []).map(grockAttachmentEvidence);
     var attached;
@@ -1257,6 +1264,13 @@ final class WebViewStore {
     var composer = grockFindComposer();
     if (!composer) return 'no-composer';
     if (grockGenerating()) return 'already-generating';
+    // A default mode (DEC-075) is picked before anything is typed, so its
+    // menu never opens over the draft.
+    if (window.__grockChrome && window.__grockChrome.ensureMode) {
+      try { await window.__grockChrome.ensureMode(); } catch (err) {}
+      composer = grockFindComposer();
+      if (!composer) return 'no-composer';
+    }
     var baselineTurns = grockMatchingTurns();
     var attachmentBaseline = (files || []).map(grockAttachmentEvidence);
     var attached;

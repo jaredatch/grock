@@ -162,6 +162,33 @@ enum ChromePreference {
     static let hidePrivateKey = "chrome.hidePrivate"
     static let hideDictationKey = "chrome.hideDictation"
     static let hideVoiceKey = "chrome.hideVoice"
+    static let hideBuildKey = "chrome.hideBuild"
+    static let hideSuggestionsKey = "chrome.hideSuggestions"
+    static let defaultModeKey = "chrome.defaultMode"
+
+    /// The mode a new chat starts in (DEC-075). The raw value is the mode's
+    /// label on grok.com in lower case, which is how the page script finds it.
+    enum DefaultMode: String, CaseIterable, Identifiable {
+        /// grok.com's own behavior: the mode of the chat that was open last.
+        case lastUsed = ""
+        case auto, fast, expert, heavy
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .lastUsed: return "Last Used"
+            case .auto: return "Auto"
+            case .fast: return "Fast"
+            case .expert: return "Expert"
+            case .heavy: return "Heavy"
+            }
+        }
+
+        static var current: DefaultMode {
+            DefaultMode(rawValue: UserDefaults.standard.string(forKey: defaultModeKey) ?? "") ?? .lastUsed
+        }
+    }
 
     static var allKeys: [String] {
         [
@@ -175,7 +202,10 @@ enum ChromePreference {
             hideGrokBotKey,
             hidePrivateKey,
             hideDictationKey,
-            hideVoiceKey
+            hideVoiceKey,
+            hideBuildKey,
+            hideSuggestionsKey,
+            defaultModeKey
         ]
     }
 
@@ -202,6 +232,9 @@ enum ChromePreference {
         var hidePrivate: Bool
         var hideDictation: Bool
         var hideVoice: Bool
+        var hideBuild = false
+        var hideSuggestions = false
+        var defaultMode = ""
 
         var jsonString: String {
             guard let data = try? JSONEncoder().encode(self),
@@ -223,7 +256,10 @@ enum ChromePreference {
             hideGrokBot: bool(hideGrokBotKey, default: true),
             hidePrivate: bool(hidePrivateKey, default: true),
             hideDictation: bool(hideDictationKey, default: false),
-            hideVoice: bool(hideVoiceKey, default: false)
+            hideVoice: bool(hideVoiceKey, default: false),
+            hideBuild: bool(hideBuildKey, default: false),
+            hideSuggestions: bool(hideSuggestionsKey, default: false),
+            defaultMode: DefaultMode.current.rawValue
         )
     }
 

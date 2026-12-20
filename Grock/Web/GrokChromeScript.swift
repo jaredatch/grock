@@ -8,7 +8,8 @@ extension WebViewStore {
     /// titlebar sits in that band and nothing has to be pushed down. This script
     /// hides the controls the titlebar owns (sidebar toggle, Search, the chat
     /// title, Conversation Actions, the right pane toggle), hides what Settings
-    /// asks it to, and reports what the titlebar may offer.
+    /// asks it to, starts a new chat in the default mode, and reports what the
+    /// titlebar may offer.
     ///
     /// Match ids, roles, labels, and `data-*` hooks. grok.com's class names are
     /// hashed and change with every build.
@@ -42,7 +43,11 @@ extension WebViewStore {
         hideGrokBot: true,
         hidePrivate: true,
         hideDictation: false,
-        hideVoice: false
+        hideVoice: false,
+        hideBuild: false,
+        hideSuggestions: false,
+        // A mode's name in lower case, or empty for grok.com's last used.
+        defaultMode: ''
       };
       // Sidebar rows with nothing but a label to go on. Groups and the
       // account-row button have their own hooks and are hidden in CSS.
@@ -54,7 +59,12 @@ extension WebViewStore {
       function merge(next) {
         if (!next || typeof next !== 'object') return;
         Object.keys(config).forEach(function (key) {
-          if (Object.prototype.hasOwnProperty.call(next, key)) config[key] = !!next[key];
+          if (!Object.prototype.hasOwnProperty.call(next, key)) return;
+          if (typeof config[key] === 'string') {
+            config[key] = typeof next[key] === 'string' ? next[key].toLowerCase() : '';
+          } else {
+            config[key] = !!next[key];
+          }
         });
       }
 
@@ -204,6 +214,11 @@ extension WebViewStore {
         if (config.hideVoice) {
           css += 'form[data-composer] button[data-composer-action="voice"],'
             + 'form[data-composer] button[aria-label="Voice mode"]{display:none!important;}';
+        }
+        // The starters under an empty composer are a list. What grok.com
+        // suggests while you type is a listbox in the same slot, and stays.
+        if (config.hideSuggestions) {
+          css += '[data-slot="composer-suggestions"][role="list"]{display:none!important;}';
         }
         return css;
       }
@@ -746,6 +761,93 @@ extension WebViewStore {
         });
       }
 
+      // The mode picker (DEC-075). Its items have nothing to match but their
+      // label, and the menu is only in the DOM while it is open.
+      var MODE_ITEMS = '[role="menuitemcheckbox"], [role="menuitemradio"], [role="menuitem"]';
+      var COMPOSER_FIELD = 'form[data-composer] [contenteditable="true"], form[data-composer] textarea';
+
+      function modeName(el) {
+        return norm(el.firstElementChild ? el.firstElementChild.textContent : el.textContent).toLowerCase();
+      }
+
+      // The mode in use stays listed, so the menu never opens with nothing
+      // checked.
+      function markModeMenu() {
+        if (!config.hideBuild) return;
+        var trigger = document.getElementById('model-select-trigger');
+        var menu = trigger && findSessionMenu(trigger);
+        if (!menu) return;
+        var items = menu.querySelectorAll(MODE_ITEMS);
+        for (var i = 0; i < items.length; i++) {
+          if (modeName(items[i]) === 'build' && items[i].getAttribute('aria-checked') !== 'true') mark(items[i]);
+        }
+      }
+
+      // grok.com starts a new chat in the mode of the chat that was open
+      // last. With a default set, each new chat page gets that mode once;
+      // after that the picker is the user's. Only an empty composer is
+      // touched, so the menu never opens over a draft.
+      var modeHero = null;
+
+      function newChatHero() {
+        return document.querySelector('[data-empty-chat-hero]');
+      }
+
+      function modeNeedsCheck() {
+        if (!config.defaultMode) return false;
+        var hero = newChatHero();
+        if (!hero) {
+          modeHero = null;
+          return false;
+        }
+        return hero !== modeHero;
+      }
+
+      function pickMode(trigger, want, hero) {
+        var focus = document.activeElement;
+        document.documentElement.setAttribute('data-grock-picking-menu', '');
+        if (!findSessionMenu(trigger)) trigger.click();
+        return waitForSessionMenu(trigger, true).then(function () {
+          var menu = findSessionMenu(trigger);
+          var items = menu ? menu.querySelectorAll(MODE_ITEMS) : [];
+          for (var i = 0; i < items.length; i++) {
+            if (modeName(items[i]) !== want) continue;
+            if (items[i].getAttribute('aria-disabled') === 'true') break;
+            items[i].click();
+            return waitForSessionMenu(trigger, false).then(function () { return 'picked'; });
+          }
+          return closeHiddenMoreMenu(trigger).then(function () { return 'missing'; });
+        }).finally(function () {
+          document.documentElement.removeAttribute('data-grock-picking-menu');
+          var active = document.activeElement;
+          if (active && active.closest('[role="dialog"], [role="alertdialog"]')) return;
+          var field = hero.isConnected ? hero.querySelector(COMPOSER_FIELD) : null;
+          var target = focus && focus !== document.body && focus.isConnected ? focus : field;
+          if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+        });
+      }
+
+      function applyDefaultMode() {
+        if (!modeNeedsCheck()) return 'idle';
+        var hero = newChatHero();
+        var trigger = hero.querySelector('#model-select-trigger');
+        // Not mounted yet, or a composer with no modes (Imagine).
+        if (!controlEnabled(trigger)) return 'no-picker';
+        modeHero = hero;
+        var field = hero.querySelector(COMPOSER_FIELD);
+        if (field && norm(field.value || field.textContent)) return 'draft';
+        if (norm(trigger.textContent).toLowerCase() === config.defaultMode) return 'current';
+        return pickMode(trigger, config.defaultMode, hero);
+      }
+
+      // Shares the Conversation Actions queue: one hidden menu at a time.
+      function ensureDefaultMode() {
+        if (!modeNeedsCheck()) return Promise.resolve('idle');
+        var operation = sessionMenuOperation.then(applyDefaultMode);
+        sessionMenuOperation = operation.catch(function () {});
+        return operation;
+      }
+
       function setRootFlag(name, on) {
         var root = document.documentElement;
         if (on) {
@@ -773,7 +875,9 @@ extension WebViewStore {
         markNav();
         markSignedOutBand();
         markPromos();
+        markModeMenu();
         postSessionState();
+        ensureDefaultMode();
       }
 
       // A sidebar toggle that also resizes the window (DEC-074) waits for
@@ -794,8 +898,11 @@ extension WebViewStore {
       }
 
       function apply(next, options) {
+        var mode = config.defaultMode;
         merge(window.__grockChromeConfig);
         merge(next);
+        // A new default applies to the new chat that is already open.
+        if (config.defaultMode !== mode) modeHero = null;
         if (options && options.withResize) holdSidebarForResize();
         paint(true);
       }
@@ -810,7 +917,10 @@ extension WebViewStore {
       function refreshChromeFrame() {
         chromeFrame = null;
         setRootFlag('data-grock-page-header-hidden', shouldHidePageHeader());
+        // Before the frame the menu or the new chat first shows in.
+        markModeMenu();
         postSessionState();
+        ensureDefaultMode();
       }
       function schedule() {
         if (chromeFrame === null) chromeFrame = requestAnimationFrame(refreshChromeFrame);
@@ -880,7 +990,8 @@ extension WebViewStore {
         set: apply,
         session: sessionStateFromDom,
         clickSession: clickSession,
-        inspectSessionMenu: inspectSessionMenu
+        inspectSessionMenu: inspectSessionMenu,
+        ensureMode: ensureDefaultMode
       };
 
       merge(window.__grockChromeConfig);

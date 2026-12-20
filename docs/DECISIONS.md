@@ -239,3 +239,15 @@ The resize isn't animated, and the page waits for it. The page holds the sidebar
 Closing also needs a cover. The window shrinks before the page can redraw, and until it does WebKit shows its old picture in the smaller window, sidebar included. So Grock takes a snapshot of the chat, lays it over the web view, shrinks the window, and removes it once the page has painted. Opening has the mirror problem, the old picture of the chat drawn a sidebar's width out of place, and a different fix: under the same kind of snapshot the web view widens past the window's left edge, the page draws the sidebar there out of sight, and then the window grows over a web view that's already the right size.
 
 Cost: Mac windows don't usually resize themselves, and Notes and Mail squeeze their content instead. The match is exact, so a window dragged one point off the default stops following the sidebar. Turning on Hide Sidebar on Launch in Settings closes the sidebar without narrowing the window until the next launch.
+
+## DEC-075. A default mode for new chats
+
+grok.com remembers one mode, the last one used, and opening an old chat counts as using its mode. Read a chat you once ran in Auto and the next new chat starts in Auto, even if you picked Heavy an hour ago. From the outside it looks like the picker changes its mind.
+
+Settings → General now has New Chats Start In: Last Used, Auto, Fast, Expert, or Heavy. Last Used is grok.com untouched and stays the default. With a mode picked, Grock sets it once each time a new chat page appears, and after that the picker is yours for that chat. Chats you reopen keep their own mode. Quick Chat and prompts staged by `grock://` or the CLI wait for the mode before they type.
+
+grok.com keeps the mode in page state that only its own menu changes. Writing the saved value does nothing until a reload. So Grock opens the mode menu out of sight and clicks the item, the same way the titlebar reads Conversation Actions (DEC-055). It only does this while the composer is empty, so the menu never opens over a draft.
+
+Hide Features gained two switches alongside this. New Chat Suggestions hides the starter prompts under an empty composer, and the suggestions that appear as you type stay. Build mode takes Build out of the mode menu, unless Build is the mode in use.
+
+Cost: the menu's items have no hooks, so modes are matched by their English labels. A renamed or missing mode leaves the picker alone, and the setting does nothing until Grock catches up. For a moment after a new chat appears, focus is on the hidden menu and a key typed in that instant can be lost. Picking a mode is a click the user didn't make; it changes a setting and sends nothing.
