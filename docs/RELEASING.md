@@ -44,7 +44,7 @@ There's nothing else to do. The run shows up under the repository's Actions tab.
 1. It checks that the tag matches the version in `project.yml`, that the commit is on `master`, and that `CHANGELOG.md` has a section for it. Any miss stops the run before it builds anything.
 2. It reads the live `appcast.xml` from `master`, so the new feed keeps every entry already published.
 3. It imports the Developer ID certificate into a throwaway keychain and runs `script/release.sh` with an App Store Connect API key and the Sparkle key. That builds, signs, notarizes, staples, and zips the app, then checks the stapled app and a fresh unzip of the ZIP (`RELEASE CHECK OK` twice). The script refuses a build number that isn't above every build in the feed. After signing the update, `script/verify_update.swift` checks the new feed entry against the public key inside the app, so a wrong key fails here instead of on every installed copy.
-4. It creates the GitHub Release with `Grock-X.Y.Z-arm64.zip` and its `.sha256`.
+4. It creates the GitHub Release with `Grock-X.Y.Z-arm64.zip`, its `.sha256`, and a second copy named `Grock.zip`. The landing page links to that one because its URL never changes.
 5. It commits the new `appcast.xml` to `master`. Installed copies find the update there. Pull before your next change.
 6. Once the repository is public, it writes `Casks/grock.rb` in [jaredatch/homebrew-tap](https://github.com/jaredatch/homebrew-tap).
 

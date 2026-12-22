@@ -115,6 +115,11 @@ jobs:
             echo "::error::No release ZIP for $VERSION."
             exit 1
           fi
+          # Same ZIP under a name that never changes, so the landing page can link
+          # to releases/latest/download/Grock.zip. Updates and Homebrew keep the
+          # versioned name.
+          stable="$RUNNER_TEMP/Grock.zip"
+          cp "$zip" "$stable"
           notes="$RUNNER_TEMP/notes.md"
           # shellcheck disable=SC2016 # the backticks are Markdown
           printf '\n**Install:** download `%s`, unzip it, and drag Grock to Applications. Already have Grock? Choose Check for Updates… in the Grock menu.\n' \
@@ -122,9 +127,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             # A rerun after the feed step failed. The feed doesn't point at
             # these assets yet (release.sh checked), so replacing them is safe.
-            gh release upload "$TAG" "$zip" "$zip.sha256" --clobber
+            gh release upload "$TAG" "$zip" "$zip.sha256" "$stable" --clobber
           else
-            gh release create "$TAG" "$zip" "$zip.sha256" --verify-tag --title "Grock $VERSION" --notes-file "$notes"
+            gh release create "$TAG" "$zip" "$zip.sha256" "$stable" --verify-tag --title "Grock $VERSION" --notes-file "$notes"
           fi
           # The feed goes live last, once its download exists. The sha makes
           # this fail rather than overwrite a feed that changed during the run.
